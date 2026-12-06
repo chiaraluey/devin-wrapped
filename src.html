@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chiara's Devin Wrapped</title>
+<style>
+@font-face{font-family:IS;src:url(data:font/woff2;base64,__SERIF__) format('woff2');font-style:normal}
+@font-face{font-family:IS;src:url(data:font/woff2;base64,__SERIF_I__) format('woff2');font-style:italic}
+@font-face{font-family:JB;src:url(data:font/woff2;base64,__MONO__) format('woff2');font-weight:100 900}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#0b0b0b;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{font-family:JB,ui-monospace,monospace;color:#f3ede2}
+#stage{position:fixed;inset:0;overflow:hidden}
+.slide{position:absolute;inset:0;overflow:hidden;visibility:hidden}
+.slide.on{visibility:visible}
+.slide canvas{position:absolute;inset:0;width:100%;height:100%}
+.layer{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:9vh 7vw;pointer-events:none}
+.serif{font-family:IS,Georgia,serif;font-weight:400;letter-spacing:-.02em;line-height:.9}
+.it{font-style:italic}
+.mono{font-family:JB,monospace;text-transform:uppercase;letter-spacing:.12em;font-size:clamp(11px,1.25vw,15px)}
+.huge{font-size:clamp(90px,19vw,300px)}
+.big{font-size:clamp(50px,9vw,150px)}
+.mid{font-size:clamp(34px,5.2vw,84px)}
+.sm{font-size:clamp(22px,2.6vw,40px);line-height:1.08}
+.rise{display:inline-block;transform:translateY(110%);opacity:0}
+.on .rise{animation:rise .9s cubic-bezier(.2,.9,.1,1) forwards;animation-delay:var(--d,0s)}
+@keyframes rise{to{transform:none;opacity:1}}
+.clip{display:block;overflow:hidden;padding-bottom:.06em}
+.fade{opacity:0}
+.on .fade{animation:fade .8s ease forwards;animation-delay:var(--d,0s)}
+@keyframes fade{to{opacity:1}}
+#bars{position:fixed;top:0;left:0;right:0;display:flex;gap:4px;padding:12px 14px;z-index:20;pointer-events:none}
+#bars i{flex:1;height:3px;background:rgba(127,127,127,.35);overflow:hidden;border-radius:2px}
+#bars b{display:block;height:100%;width:0;background:currentColor}
+#hud{position:fixed;top:26px;left:16px;right:16px;display:flex;justify-content:space-between;z-index:20;pointer-events:none}
+#wipe{position:fixed;inset:0;z-index:15;pointer-events:none;clip-path:circle(0 at 50% 50%)}
+#hint{position:fixed;bottom:18px;left:0;right:0;text-align:center;z-index:20;pointer-events:none;opacity:.55}
+#paused{position:fixed;bottom:18px;right:18px;z-index:21;opacity:0;transition:opacity .2s}
+body.paused #paused{opacity:.8}
+/* marquee */
+.rows{position:absolute;inset:-20vh -20vw;display:flex;flex-direction:column;justify-content:center;gap:1.4vh;transform:rotate(-9deg)}
+.row{white-space:nowrap;font-family:IS,serif;font-style:italic;font-size:clamp(26px,4vw,62px);line-height:1.1;will-change:transform}
+.row span{margin-right:1.2em}
+.row span:nth-child(3n){font-style:normal;font-family:JB;text-transform:uppercase;font-size:.45em;letter-spacing:.1em;vertical-align:middle}
+.blk{background:#0b0b0b;color:#f3ede2;display:inline-block;padding:.12em .25em .02em}
+/* glitch */
+.gl{position:relative;display:inline-block}
+.gl span{position:absolute;left:0;top:0}
+/* projects */
+.proj{display:grid;grid-template-columns:auto 1fr;column-gap:3vw;row-gap:1.6vh;align-items:end;margin-top:4vh}
+.proj .n{font-family:IS;font-size:clamp(46px,7vw,110px);line-height:.8}
+.proj .t{font-family:IS;font-size:clamp(24px,3.2vw,50px);line-height:1}
+.proj .bar{height:6px;background:#0b0b0b;width:0;margin-top:.6vh;transition:width 1.4s cubic-bezier(.2,.9,.1,1)}
+.proj .s{opacity:.7;margin-top:.5vh}
+/* lockin */
+.slam{font-family:IS;font-style:italic;font-size:clamp(90px,22vw,360px);line-height:.85;text-align:center;white-space:nowrap}
+/* quotes */
+.q{font-family:IS;font-style:italic;font-size:clamp(40px,7.5vw,130px);line-height:.95;max-width:16ch}
+.q .cur{display:inline-block;width:.06em;height:.8em;background:currentColor;margin-left:.05em;vertical-align:-.05em;animation:blink .7s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+/* summary */
+.card{position:relative;background:#0b0b0b;color:#f3ede2;padding:4.5vh 4vw;width:min(92vw,820px);margin:auto;pointer-events:auto}
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:2.6vh 3vw;margin-top:3.5vh}
+.sgrid .v{font-family:IS;font-size:clamp(34px,4.6vw,70px);line-height:.95}
+.btn{pointer-events:auto;cursor:pointer;background:none;border:1px solid currentColor;color:inherit;font:inherit;padding:.8em 1.2em;margin-top:3vh}
+.tl{position:absolute;right:7vw;top:0;bottom:0;width:min(46vw,560px);overflow:hidden;-webkit-mask:linear-gradient(transparent,#000 18%,#000 82%,transparent);mask:linear-gradient(transparent,#000 18%,#000 82%,transparent)}
+.tl .in{position:absolute;left:0;right:0;top:100%}
+.tl .ev{padding:2.2vh 0;border-top:1px solid rgba(0,0,0,.25)}
+.tl .ev .tm{font-family:JB;font-size:clamp(11px,1.2vw,15px);letter-spacing:.1em}
+.tl .ev .tx{font-family:IS;font-style:italic;font-size:clamp(24px,3vw,48px);line-height:1}
+.tl .ev.hot .tx{background:#0b0b0b;color:#ff4f9a;display:inline;padding:0 .15em}
+@media (max-aspect-ratio:1/1){.tl{position:absolute;left:7vw;right:7vw;width:auto;top:46vh}.split{justify-content:flex-start!important}.sgrid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="wipe"></div>
+<div id="bars"></div>
+<div id="hud" class="mono"><span>Devin Wrapped</span><span id="who">chiara luey</span></div>
+<div id="hint" class="mono">tap right / → next · left / ← back · hold to pause</div>
+<div id="paused" class="mono">paused</div>
+<script>
+const D={
+ titles:["Assess Innspire for VIP Check-In","Compare Alternative Battery Storage Technologies","Brainstorm AI Safety Products","Refine and Launch Cornell Nutrition","Catalog Correct and Incorrect Economics Graphs","Build Personal Portfolio Website","Marie","Find niche stock with generational upside","Draft Bot Proposal","Build a Shareable Bot Demo","Create Cornell Simulator Site","swarm: arts-quad","swarm: mcgraw-tower","swarm: beebe-lake","swarm: sage-chapel","Identify My Skills","Build Multi-Agent Trading Bot","Build eval for Frontier AI Evals Hackathon","Write research README for Margin benchmark","Make Margin motion-graphics demo video","Build Margin Physical CAD bracket benchmark","Build Margin Sim game-physics tunneling eval","Build interactive in-browser bracket physics simulator","Add Valkyrie, v2 tests, open models","Fix Frontier-AI Blueprint Build","Set up environment for personal-website","Set up environment for cornell-nutrition","Write Margin hackathon submission write-up","Build 'does the eval work' validity page","Create Devin Wrapped"],
+ perDay:{"11-05":4,"11-14":2,"11-17":1,"11-18":1,"11-19":1,"11-23":2,"11-24":1,"12-01":15,"12-04":1,"12-05":27},
+ hours:[16,0,0,8,0,0,0,0,1,10,29,54,30,28,77,71,78,30,11,20,24,32,4,12],
+ quotesWall:["make it EVEN better","still looks too vibe coded","immediately the font is bad.","i want a super cool concept","can i see it","like GTA 6","its not good enough","be more creative","now its no longer cool.","want the old character","lowkey too long, too much yap","make it even cooler","i dont want to pay","why is it pitch black","the landmarks kind of cliche....","the font is bad","keep making it even cooler","push this to git please","i want it to be revolutionary","still i dont get it","not unique enough","lock in","just give me a prototype rn","i thought we were doing design","run multiple agents to finish faster","its quite glitchy","give me sources right now","pls take out china","what does Deck mean","how is it so acurate?","do not link my instagram","SLIGHTLY more minmalistic","TOO LONG.","i hate it","missing the WOW factor.","okay so lock in","link not working","wake up devin i want the link","they suck!!!!","you can do better","still it looks jank.","its just like the font and stuff..","take it out looks like shit"],
+ words:[["like",114],["better",31],["still",26],["cool",19],["bad",19],["even",17],["vibe coded",9],["font",8],["lock in",8],["idk",7],["rn",6],["not good enough",6],["can i see it",4],["lowkey",2],["GTA 6",1],["revolutionary",1]],
+ projects:[["Margin","Frontier AI Evals Hackathon",122,"122 messages in one day · 17 PRs"],["Econ Graph Catalog","econ-data-hacakthon",100,"every micro + macro graph, right and wrong"],["chiaraluey.com","personal-website",80,"53 commits · bought the domain mid-session"],["Cornell Simulator","cornell-simulator",41,"120 commits · walk, bike, fly"],["Statler VIP Check-In","class project",32,"\"lowkey too long, too much yap\""]],
+ swarm:["arts-quad","mcgraw-tower","beebe-lake","sage-chapel","dairy-bar","milstein-hall","willard-straight","statler-hotel","schoellkopf","barton-hall","fall-creek","johnson-museum"],
+ timeline:[["10:47","set up a new session for this hackathon"],["11:13","made a new repo"],["13:21","still its not good enough, how is this unique??"],["13:37","gibve me aproduct build something cool"],["14:10","i literally have 280$"],["14:31","lock in.",1],["14:34","run multiple agents to finish faster"],["14:40","it looks so bad this was not what i was imagining"],["14:52","i hate it"],["15:03","you have 1 hour",1],["15:08","Lock in and give me somethign ASAP"],["15:29","get rid of the CRM and focus all in on simulator physics design.",1],["15:42","missing the WOW factor."],["15:49","3get it together RN",1],["15:52","its like were basically testing where does the physics that Ai designs generate mess up"]],
+ hits:[["i want it to be revolutionary","cornell simulator · dec 2"],["like GTA 6","on the font · dec 2"],["wake up devin i want the link","dec 4, 11:09 pm"],["they suck!!!! eoh my god","stock picks · nov 19"],["NOOO keep the cool animation stuff","chiaraluey.com · nov 21"],["i literally have 280$","hackathon · 2:10 pm"],["3get it together RN","hackathon · 3:49 pm"],["take it out looks like shit","chiaraluey.com · nov 21"]]
+};
+const C={ink:"#0b0b0b",cream:"#f3ede2",blue:"#2340ff",lime:"#c8f53a",pink:"#ff4f9a",orange:"#ff6a1f",violet:"#5b2bff",red:"#ff3b2f"};
+const $=(h)=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstChild};
+const R=(a,b)=>a+Math.random()*(b-a);
+const ease=t=>1-Math.pow(1-Math.min(Math.max(t,0),1),3);
+const words=(s,d0=0,step=.07)=>s.split(' ').map((w,i)=>`<span class="clip" style="display:inline-block;margin-right:.22em"><span class="rise" style="--d:${(d0+i*step).toFixed(2)}s">${w}</span></span>`).join('');
+const count=(el,to,dur,fmt=(v)=>Math.round(v).toLocaleString())=>{const s=performance.now();const f=n=>{const p=ease((n-s)/dur);el.textContent=fmt(to*p);if(p<1&&el.isConnected)requestAnimationFrame(f)};requestAnimationFrame(f)};
+
+function fitCanvas(cv){const r=cv.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);cv.width=r.width*dpr;cv.height=r.height*dpr;const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);return {x,w:r.width,h:r.height}}
+
+/* ---------------- slides ---------------- */
+const S=[];
+
+/* 1 intro: helix of session titles */
+S.push({bg:C.ink,fg:C.cream,dur:7000,html:`<canvas></canvas><div class="layer" style="align-items:center;text-align:center">
+ <div class="mono fade" style="--d:.2s">chiara's 2026</div>
+ <div class="serif huge it" style="margin:.1em 0">${words('Devin',.3)}</div>
+ <div class="serif huge" style="margin-top:-.15em">${words('Wrapped',.5)}</div>
+ <div class="mono fade" style="--d:1.3s;margin-top:4vh">nov 5 — dec 5 · 31 days · 54 sessions</div></div>`,
+ init(el){this.c=fitCanvas(el.querySelector('canvas'))},
+ draw(t){const {x,w,h}=this.c;x.clearRect(0,0,w,h);const n=D.titles.length,R0=Math.min(w,h)*.42;
+  x.textAlign='center';x.textBaseline='middle';
+  const items=[];for(let k=0;k<2;k++)for(let i=0;i<n;i++){const a=i/n*Math.PI*2+t*.00025+k*Math.PI/n;const yy=((i*37+k*500)%n)/n-.5;items.push({a,y:yy,s:D.titles[(i+k*7)%n]})}
+  items.forEach(o=>{o.z=Math.cos(o.a)});items.sort((a,b)=>a.z-b.z);
+  for(const o of items){const p=1/(1.6-o.z*.6);const X=w/2+Math.sin(o.a)*R0*1.5*p;const Y=h/2+o.y*h*1.1*p;
+   x.globalAlpha=Math.max(0,(o.z+1)/2)*.32*Math.min(1,t/1200);x.font=`${(11+8*p)|0}px JB`;x.fillStyle=o.z>.7?C.lime:C.cream;x.fillText(o.s.toUpperCase(),X,Y)}
+  x.globalAlpha=1}
+});
+
+/* 2 sessions: dots fall into a calendar */
+S.push({bg:C.blue,fg:C.cream,dur:8500,html:`<canvas></canvas><div class="layer" style="justify-content:flex-start">
+ <div class="mono fade" style="--d:.1s">in 31 days you started</div>
+ <div class="serif huge"><span class="clip"><span class="rise cnt" style="--d:.15s">0</span></span></div>
+ <div class="serif mid it">${words('Devin sessions.',.4)}</div>
+ <div class="mono fade" style="--d:2.4s;margin-top:2vh;max-width:40ch;line-height:1.6">27 of them on one Saturday.</div></div>`,
+ init(el){this.c=fitCanvas(el.querySelector('canvas'));count(el.querySelector('.cnt'),54,2200);
+  const days=[];for(let d=5;d<=30;d++)days.push('11-'+String(d).padStart(2,'0'));for(let d=1;d<=5;d++)days.push('12-0'+d);this.days=days;
+  const {w,h}=this.c;const left=w*.07,right=w*.93,cw=(right-left)/31;this.cw=cw;this.left=left;this.base=h*.9;this.r=Math.min(cw*.36,h*.015,(h*.9-h*.3)/(2.3*28));
+  this.dots=[];let k=0;days.forEach((d,i)=>{const n=D.perDay[d]||0;for(let j=0;j<n;j++){this.dots.push({x:left+cw*(i+.5),ty:this.base-this.r*2.3*(j+.5),y:-R(20,h*.5),v:0,delay:300+k*32+R(0,120),done:false,day:i});k++}})},
+ draw(t){const {x,w,h}=this.c;x.clearRect(0,0,w,h);const g=.9;
+  x.fillStyle='rgba(243,237,226,.35)';x.font='10px JB';x.textAlign='center';
+  this.days.forEach((d,i)=>{const X=this.left+this.cw*(i+.5);x.fillRect(X-this.cw*.38,this.base+4,this.cw*.76,1);if(d.endsWith('-05')||d==='12-01')x.fillText(d.replace('-','/'),X,this.base+18)});
+  for(const o of this.dots){if(t<o.delay)continue;if(!o.done){o.v+=g;o.y+=o.v;if(o.y>=o.ty){o.y=o.ty;o.v*=-.35;if(Math.abs(o.v)<.6)o.done=true}}
+   x.fillStyle=o.day===30?C.lime:o.day===26?C.pink:C.cream;x.beginPath();x.arc(o.x,o.y,this.r,0,7);x.fill()}
+  if(t>3800){x.globalAlpha=Math.min(1,(t-3800)/600);x.font='12px JB';x.textAlign='center';
+   const X1=this.left+this.cw*30.5,X2=this.left+this.cw*26.5;x.fillStyle=C.lime;x.fillText('HACKATHON',X1-10,this.base-this.r*2.3*27-16);x.fillStyle=C.pink;x.fillText('THE SWARM',X2,this.base-this.r*2.3*15-16);x.globalAlpha=1}}
+});
+
+/* 3 messages wall */
+S.push({bg:C.cream,fg:C.ink,dur:8000,html:`<div class="rows"></div><div class="layer" style="align-items:flex-start;justify-content:flex-end">
+ <div class="blk serif huge"><span class="cnt">0</span></div>
+ <div class="blk serif mid it" style="margin-top:-1px">messages to Devin.</div>
+ <div class="blk mono" style="margin-top:-1px;padding:.8em 1em">about 14 a day · every one of them real</div></div>`,
+ init(el){const rows=el.querySelector('.rows');this.rows=[];const q=[...D.quotesWall];
+  for(let r=0;r<9;r++){const row=$('<div class="row"></div>');let s='';for(let k=0;k<14;k++){s+=`<span>${q[(r*5+k*3)%q.length]}</span>`}row.innerHTML=s+s;rows.appendChild(row);this.rows.push({el:row,sp:(r%2?1:-1)*R(.03,.07),o:R(0,800)})}
+  count(el.querySelector('.cnt'),421,2400)},
+ draw(t){for(const r of this.rows){const W=r.el.scrollWidth/2;let p=(r.o+t*r.sp)%W;if(p>0)p-=W;r.el.style.transform=`translateX(${p}px)`}}
+});
+
+/* 4 word physics */
+S.push({bg:C.lime,fg:C.ink,dur:10000,html:`<canvas></canvas><div class="layer" style="justify-content:flex-start">
+ <div class="mono fade" style="--d:.1s">your #1 word</div>
+ <div class="serif big"><span class="clip"><span class="rise it" style="--d:.2s">“like.”</span></span></div>
+ <div class="mono fade" style="--d:.9s;margin-top:1.5vh">114 times · move your cursor through the pile</div></div>`,
+ init(el){this.c=fitCanvas(el.querySelector('canvas'));const {x,w,h}=this.c;this.b=[];this.mouse={x:-999,y:-999,vx:0,vy:0};
+  const base=Math.min(w,h)/26;let i=0;
+  const spawn=(s,f,inv)=>{const fs=base*(0.9+Math.sqrt(f)*.34);x.font=`italic ${fs}px IS`;const tw=x.measureText(s).width+fs*.35;this.b.push({s,fs,w:tw,h:fs*1.05,x:R(tw/2,w-tw/2),y:-R(60,260),vx:R(-1,1),vy:0,inv,rot:R(-.3,.3),vr:0,delay:300+i*140});i++};
+  D.words.forEach(([s,f],k)=>{const copies=f>25?2:f>10?2:1;for(let c=0;c<copies;c++)spawn(s,f,(k+c)%3===0)});spawn('like',114,true);spawn('like',60,false);spawn('even better',17,false);spawn('still',20,true);
+  {const A=this.b.reduce((a,o)=>a+o.w*o.h,0),k=Math.min(1,Math.sqrt(.34*w*h/A));this.b.forEach((o,j)=>{o.fs*=k;o.w*=k;o.h*=k;o.x=Math.max(o.w/2,Math.min(w-o.w/2,((j*.618034)%1)*w))})}
+  el.addEventListener('pointermove',e=>{const r=el.getBoundingClientRect();const nx=e.clientX-r.left,ny=e.clientY-r.top;this.mouse.vx=nx-this.mouse.x;this.mouse.vy=ny-this.mouse.y;this.mouse.x=nx;this.mouse.y=ny})},
+ draw(t){const {x,w,h}=this.c;x.clearRect(0,0,w,h);const B=this.b.filter(o=>t>o.delay);const m=this.mouse;
+  for(const o of B){o.vy+=.55;o.vx*=.995;o.x+=o.vx;o.y+=o.vy;o.rot+=o.vr;o.vr*=.92;
+   if(o.y+o.h/2>h){o.y=h-o.h/2;o.vy*=-.25;o.vx*=.85;o.rot*=.8}
+   if(o.vy<0&&o.y-o.h/2<0){o.y=o.h/2;o.vy*=-.4}if(o.x-o.w/2<0){o.x=o.w/2;o.vx*=-.5}if(o.x+o.w/2>w){o.x=w-o.w/2;o.vx*=-.5}
+   const dx=o.x-m.x,dy=o.y-m.y;if(Math.abs(dx)<o.w/2+50&&Math.abs(dy)<o.h/2+50){o.vx+=m.vx*.42+Math.sign(dx)*2;o.vy+=m.vy*.42-4;o.vr+=R(-.08,.08)}}
+  for(let it=0;it<4;it++)for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++){const a=B[i],b=B[j];const ox=(a.w+b.w)/2-Math.abs(a.x-b.x),oy=(a.h+b.h)/2-Math.abs(a.y-b.y);
+   if(ox>0&&oy>0){if(oy<ox){const s=a.y<b.y?-1:1;a.y+=s*oy/2;b.y-=s*oy/2;const top=a.y<b.y?a:b,bot=top===a?b:a;if(top.vy>bot.vy)top.vy=bot.vy;const off=top.x-bot.x;if(Math.abs(off)>bot.w*.15)top.vx+=Math.sign(off)*.4;top.vx*=.92}else{const s=a.x<b.x?-1:1;a.x+=s*ox/2;b.x-=s*ox/2;const t2=a.vx;a.vx=b.vx*.5;b.vx=t2*.5}}}
+  m.vx*=.5;m.vy*=.5;
+  x.textAlign='center';x.textBaseline='middle';
+  for(const o of B){x.save();x.translate(o.x,o.y);x.rotate(o.rot*.15);if(o.inv){x.fillStyle=C.ink;x.fillRect(-o.w/2,-o.h/2,o.w,o.h);x.fillStyle=C.lime}else{x.fillStyle=C.ink}
+   x.font=`italic ${o.fs}px IS`;x.fillText(o.s,0,o.fs*.06);x.restore()}}
+});
+
+/* 5 vibe coded glitch */
+S.push({bg:C.ink,fg:C.pink,dur:8000,html:`<canvas></canvas><div class="layer" style="align-items:center;text-align:center">
+ <div class="mono fade" style="--d:.1s;color:${C.cream}">your harshest review</div>
+ <div class="serif big it gl" style="margin:3vh 0"><b style="font-weight:400">“vibe coded”</b></div>
+ <div class="mono fade" style="--d:.8s;color:${C.cream};line-height:1.9;max-width:52ch">said 9 times. the font was “bad” 8 times.<br>also flagged: the top bar · the pop-ups · the buttons · the headline · the island · the whole website</div></div>`,
+ init(el){this.c=fitCanvas(el.querySelector('canvas'));this.g=el.querySelector('.gl b')},
+ draw(t){const {x,w,h}=this.c;x.clearRect(0,0,w,h);
+  const burst=(Math.sin(t*.004)>.6)||(t%1700<180);
+  if(burst){for(let i=0;i<14;i++){x.fillStyle=[C.pink,C.blue,C.lime,C.cream][i%4];x.globalAlpha=R(.05,.5);x.fillRect(R(0,w),R(0,h),R(30,w*.5),R(2,18))}x.globalAlpha=1}
+  const j=burst?R(-14,14):0;this.g.style.textShadow=burst?`${j}px 0 ${C.blue}, ${-j}px 0 ${C.lime}`:'none';this.g.style.transform=burst?`translate(${R(-6,6)}px,${R(-3,3)}px) skewX(${R(-8,8)}deg)`:'none';
+  this.g.style.clipPath=burst&&Math.random()<.5?`inset(${R(0,60)}% 0 ${R(0,40)}% 0)`:'none'}
+});
+
+/* 6 EVEN BETTER zoom tunnel */
+S.push({bg:C.orange,fg:C.ink,dur:9000,html:`<canvas></canvas><div class="layer" style="justify-content:flex-end">
+ <div class="blk serif mid it" style="align-self:flex-start">nothing was ever done.</div>
+ <div class="blk mono" style="align-self:flex-start;margin-top:-1px;padding:.8em 1em;line-height:1.8">“better” ×31 · “still” ×26 · “even” ×17<br>“make it EVEN better” · “keep making it even cooler”</div></div>`,
+ init(el){this.c=fitCanvas(el.querySelector('canvas'))},
+ draw(t){const {x,w,h}=this.c;x.fillStyle=C.orange;x.fillRect(0,0,w,h);x.textAlign='center';x.textBaseline='middle';
+  const k=1.42,ph=(t*.00045)%1;const base=Math.min(w,h)*.05;
+  for(let i=9;i>=0;i--){const s=base*Math.pow(k,i+ph);if(s>w*3)continue;const inv=(i+Math.floor(t*.00045))%2===0;
+   x.font=`italic ${s}px IS`;const txt=i%3===2?'still not good enough':'make it EVEN better';const bw=x.measureText(txt).width+s*1.2,bh=s*1.5;x.fillStyle=inv?C.ink:C.orange;x.fillRect(w/2-bw/2,h/2-bh/2,bw,bh);
+   x.fillStyle=inv?C.orange:C.ink;x.fillText(txt,w/2,h/2+s*.05)}}
+});
+
+/* 7 clock */
+S.push({bg:C.violet,fg:C.cream,dur:8500,html:`<canvas></canvas><div class="layer split" style="justify-content:center">
+ <div class="mono fade" style="--d:.1s">your peak hour</div>
+ <div class="serif huge it"><span class="clip"><span class="rise" style="--d:.15s">4 pm</span></span></div>
+ <div class="serif sm fade" style="--d:1.2s;max-width:15ch;margin-top:2vh">but <span style="color:${C.lime}">24 messages</span> came between midnight and 5 am.</div></div>`,
+ init(el){this.c=fitCanvas(el.querySelector('canvas'))},
+ draw(t){const {x,w,h}=this.c;x.clearRect(0,0,w,h);const wide=w>h;const cx=wide?w*.68:w*.5,cy=wide?h*.5:h*.68,r0=Math.min(w,h)*(wide?.12:.1),r1=Math.min(w,h)*(wide?.4:.3);const mx=Math.max(...D.hours);
+  for(let i=0;i<24;i++){const p=ease((t-300-i*60)/900);const a=(i/24)*Math.PI*2-Math.PI/2;const len=(r1-r0)*(D.hours[i]/mx)*p;const late=i<5;
+   x.strokeStyle=late?C.lime:i===16?C.cream:'rgba(243,237,226,.55)';x.lineWidth=Math.max(4,r0*.22);x.lineCap='butt';
+   x.beginPath();x.moveTo(cx+Math.cos(a)*r0,cy+Math.sin(a)*r0);x.lineTo(cx+Math.cos(a)*(r0+len+2),cy+Math.sin(a)*(r0+len+2));x.stroke();
+   if(i%6===0){x.fillStyle='rgba(243,237,226,.6)';x.font='11px JB';x.textAlign='center';x.textBaseline='middle';x.fillText(['12A','6A','12P','6P'][i/6],cx+Math.cos(a)*(r0*.62),cy+Math.sin(a)*(r0*.62))}}
+  const ha=(t*.0009)%(Math.PI*2)-Math.PI/2;x.strokeStyle=C.cream;x.lineWidth=1.5;x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+Math.cos(ha)*r1*1.05,cy+Math.sin(ha)*r1*1.05);x.stroke()}
+});
+
+/* 8 top projects */
+S.push({bg:C.cream,fg:C.ink,dur:9500,html:`<div class="layer"><div class="mono fade" style="--d:.1s">your top projects · by messages</div>
+ <div class="proj">${D.projects.map((p,i)=>`<div class="n fade" style="--d:${.3+i*.25}s">${i+1}</div><div class="fade" style="--d:${.3+i*.25}s"><div class="t">${p[0]} <span class="mono" style="opacity:.55;font-size:.32em;vertical-align:middle">${p[1]}</span></div><div class="bar" data-w="${p[2]/122*100}"></div><div class="mono s">${p[3]}</div></div>`).join('')}</div></div>`,
+ init(el){setTimeout(()=>el.querySelectorAll('.bar').forEach((b,i)=>setTimeout(()=>b.style.width=b.dataset.w+'%',i*250)),400)}
+});
+
+/* 9 swarm */
+S.push({bg:C.ink,fg:C.lime,dur:9000,html:`<canvas></canvas><div class="layer" style="justify-content:flex-start">
+ <div class="mono fade" style="--d:.1s;color:${C.cream}">december 1</div>
+ <div class="serif big it">${words('12 Devins.',.2)}</div>
+ <div class="serif big" style="margin-top:-.1em">${words('At once.',.45)}</div>
+ <div class="mono fade" style="--d:1.2s;color:${C.cream};margin-top:2vh;max-width:36ch;line-height:1.7">one per landmark, building your Cornell simulator in parallel.</div></div>`,
+ init(el){this.c=fitCanvas(el.querySelector('canvas'));this.pk=[]},
+ draw(t){const {x,w,h}=this.c;x.clearRect(0,0,w,h);const wide=w>h;const cx=wide?w*.66:w*.5,cy=wide?h*.52:h*.68;const R0=Math.min(w,h)*(wide?.33:.26);const n=12;const sp=ease(t/1800);
+  const pts=D.swarm.map((s,i)=>{const a=i/n*Math.PI*2+t*.00018;const rr=R0*sp*(1+.06*Math.sin(t*.002+i));return {x:cx+Math.cos(a)*rr,y:cy+Math.sin(a)*rr*.82,s,a}});
+  if(Math.random()<.5){const i=(Math.random()*n)|0;this.pk.push({i,p:0})}
+  x.strokeStyle='rgba(200,245,58,.25)';x.lineWidth=1;for(const p of pts){x.beginPath();x.moveTo(cx,cy);x.lineTo(p.x,p.y);x.stroke()}
+  for(let i=0;i<n;i++){const a=pts[i],b=pts[(i+1)%n];x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke()}
+  this.pk=this.pk.filter(k=>k.p<1);for(const k of this.pk){k.p+=.025;const p=pts[k.i];x.fillStyle=C.lime;x.fillRect(p.x+(cx-p.x)*k.p-2,p.y+(cy-p.y)*k.p-2,4,4)}
+  x.textAlign='center';x.textBaseline='middle';
+  for(const p of pts){x.fillStyle=C.lime;x.fillRect(p.x-5,p.y-5,10,10);x.fillStyle=C.cream;x.font='11px JB';x.fillText(p.s.toUpperCase(),p.x,p.y+(p.y>cy?18:-18))}
+  x.fillStyle=C.lime;x.fillRect(cx-60,cy-16,120,32);x.fillStyle=C.ink;x.font='bold 11px JB';x.fillText('CORNELL SIM',cx,cy+1)}
+});
+
+/* 10 hackathon timeline */
+S.push({bg:C.pink,fg:C.ink,dur:13000,html:`<div class="layer split" style="align-items:flex-start">
+ <div class="mono fade" style="--d:.1s">saturday, dec 5 · frontier ai evals hackathon</div>
+ <div class="serif huge it" style="font-size:clamp(70px,13vw,220px)"><span class="clip"><span class="rise clk" style="--d:.15s">10:47</span></span></div>
+ <div class="mono fade" style="--d:.6s;line-height:2;margin-top:2vh">27 sessions · 129 messages<br>17 PRs · 117 commits · 1 full pivot</div></div>
+ <div class="tl"><div class="in">${D.timeline.map(e=>`<div class="ev${e[2]?' hot':''}"><div class="tm">${e[0]}</div><div class="tx">${e[1]}</div></div>`).join('')}</div></div>`,
+ init(el){this.in=el.querySelector('.tl .in');this.tl=el.querySelector('.tl');this.clk=el.querySelector('.clk');this.evs=[...el.querySelectorAll('.ev')]},
+ draw(t){const H=this.in.offsetHeight,V=this.tl.offsetHeight;const p=Math.min(1,Math.max(0,(t-500)/11500));const y=-p*(H+V*.45);this.in.style.transform=`translateY(${y}px)`;
+  let cur=this.evs[0];for(const e of this.evs){const r=e.offsetTop+y+V;if(r<V*.62)cur=e}this.clk.textContent=cur.querySelector('.tm').textContent}
+});
+
+/* 11 lock in */
+S.push({bg:C.lime,fg:C.ink,dur:6500,html:`<div class="layer" style="align-items:center;text-align:center"><div class="slam">lock in.</div><div class="mono" style="margin-top:3vh"><span class="n">1</span> / 8 times you said it</div></div>`,
+ init(el){this.el=el;this.s=el.querySelector('.slam');this.n=el.querySelector('.n');this.k=-1},
+ draw(t){const k=Math.min(7,Math.floor((t-200)/560));if(k<0){this.s.style.opacity=0;return}this.s.style.opacity=1;
+  const ph=((t-200)%560)/560;const sc=k>=7?1+Math.max(0,.4-(t-200-7*560)/1000)*0:1+Math.max(0,1-ph*5)*.9;
+  this.s.style.transform=`scale(${sc}) rotate(${(k%2?-1:1)*(k*.7)}deg)`;if(k!==this.k){this.k=k;this.n.textContent=k+1;const inv=k%2===1;this.el.style.background=inv?C.ink:C.lime;this.el.style.color=inv?C.lime:C.ink;
+   const st=document.getElementById('stage');st.animate([{transform:'translate(0,0)'},{transform:`translate(${R(-18,18)}px,${R(-18,18)}px)`},{transform:'translate(0,0)'}],{duration:220})}}
+});
+
+/* 12 shipped: code minimap */
+S.push({bg:C.blue,fg:C.cream,dur:9000,html:`<canvas></canvas><div class="layer" style="align-items:flex-start;justify-content:flex-end">
+ <div class="mono fade" style="--d:.1s">you shipped</div>
+ <div class="serif huge"><span class="cnt">0</span></div>
+ <div class="serif mid it">${words('lines of code.',.3)}</div>
+ <div class="mono fade" style="--d:1.4s;margin-top:2vh;line-height:1.9">310 commits · 20 PRs<br>biggest PR: +157,516 lines · “Static read-only export of Crash Test”</div></div>`,
+ init(el){this.c=fitCanvas(el.querySelector('canvas'));count(el.querySelector('.cnt'),347376,3500);const {h}=this.c;this.lines=[];for(let i=0;i<600;i++)this.lines.push(this.mk());},
+ mk(){const segs=[];let n=(Math.random()*5)|0;const ind=((Math.random()*4)|0)*14;let x=ind;for(let j=0;j<n+1;j++){const l=R(10,90);segs.push([x,l,(Math.random()*5)|0]);x+=l+6}return segs},
+ draw(t){const {x,w,h}=this.c;x.clearRect(0,0,w,h);const cols=w>h?4:2;const cw=w/cols;const lh=5;const speed=t*.6*(1+t/3000);const pal=['rgba(243,237,226,.55)','rgba(200,245,58,.8)','rgba(255,79,154,.8)','rgba(243,237,226,.25)','rgba(11,11,11,.5)'];
+  for(let c=0;c<cols;c++){const off=(speed*(c%2?1.3:1)+c*977)%(lh*600);for(let i=0;i<Math.ceil(h/lh)+1;i++){const idx=((Math.floor((i*lh+off)/lh))+c*131)%600;const y=i*lh-(off%lh);const segs=this.lines[idx];for(const s of segs){x.fillStyle=pal[s[2]];x.fillRect(c*cw+20+s[0]*cw/360,y,s[1]*cw/360,lh-2)}}}
+  x.fillStyle='rgba(35,64,255,.55)';x.fillRect(0,0,w,h)}
+});
+
+/* 13 greatest hits */
+S.push({bg:C.ink,fg:C.cream,dur:15000,html:`<div class="layer"><div class="mono" style="opacity:.6">greatest hits · <span class="k">1</span>/${D.hits.length}</div><div class="q" style="margin:3vh 0"></div><div class="mono src" style="color:${C.lime}"></div></div>`,
+ init(el){this.q=el.querySelector('.q');this.src=el.querySelector('.src');this.k=el.querySelector('.k');this.i=-1},
+ draw(t){const per=15000/D.hits.length;const i=Math.min(D.hits.length-1,Math.floor(t/per));const lt=t-i*per;const [q,s]=D.hits[i];
+  const n=Math.min(q.length,Math.floor(lt/32));this.q.innerHTML=`“${q.slice(0,n)}${n>=q.length?'”':''}<span class="cur"></span>`;
+  if(i!==this.i){this.i=i;this.k.textContent=i+1;this.src.textContent=s;this.q.parentElement.parentElement.style.background=[C.ink,C.red,C.ink,C.violet,C.ink,C.blue,C.ink,C.orange][i]}}
+});
+
+/* 14 summary */
+S.push({bg:C.lime,fg:C.ink,dur:22000,final:true,html:`<canvas></canvas><div class="layer" style="padding:6vh 4vw"><div class="card fade" style="--d:.1s">
+ <div class="mono" style="color:${C.lime}">your devin type</div>
+ <div class="serif big it" style="margin-top:1vh;font-size:clamp(44px,6.6vw,104px)">The Never-Satisfied Creative Director</div>
+ <div class="mono" style="opacity:.7;margin-top:1.6vh;line-height:1.7;text-transform:none;letter-spacing:.02em">You don't accept the first draft, or the fifth. You ship anyway.</div>
+ <div class="sgrid">
+  <div><div class="mono" style="opacity:.6">sessions</div><div class="v">54</div></div>
+  <div><div class="mono" style="opacity:.6">messages</div><div class="v">421</div></div>
+  <div><div class="mono" style="opacity:.6">lines shipped</div><div class="v">347k</div></div>
+  <div><div class="mono" style="opacity:.6">most at once</div><div class="v">12 Devins</div></div>
+  <div><div class="mono" style="opacity:.6">top word</div><div class="v it">“like”</div></div>
+  <div><div class="mono" style="opacity:.6">top project</div><div class="v it">Margin</div></div>
+ </div>
+ <button class="btn mono" id="replay">replay ↺</button></div></div>`,
+ init(el){this.c=fitCanvas(el.querySelector('canvas'));el.querySelector('#replay').onclick=e=>{e.stopPropagation();go(0)}},
+ draw(t){const {x,w,h}=this.c;x.clearRect(0,0,w,h);x.fillStyle='rgba(11,11,11,.12)';x.textBaseline='middle';const s=Math.min(w,h)*.11;x.font=`italic ${s}px IS`;
+  for(let r=0;r<Math.ceil(h/(s*1.05))+1;r++){const txt='even better · still not done · ';const tw=x.measureText(txt).width;const off=((t*.05*(r%2?1:-1))%tw+tw)%tw;for(let X=-off;X<w;X+=tw)x.fillText(txt,X,r*s*1.05+s*.5)}}
+});
+
+/* ---------------- engine ---------------- */
+const stage=document.getElementById('stage'),bars=document.getElementById('bars'),wipe=document.getElementById('wipe');
+S.forEach(()=>bars.appendChild($('<i><b></b></i>')));
+let cur=-1,t0=0,paused=false,pauseAt=0,el=null,last={x:innerWidth/2,y:innerHeight/2};
+function go(i,anim=true){i=Math.max(0,Math.min(S.length-1,i));const s=S[i];
+ if(anim&&cur>=0){wipe.style.background=s.bg;wipe.animate([{clipPath:`circle(0px at ${last.x}px ${last.y}px)`},{clipPath:`circle(${Math.hypot(innerWidth,innerHeight)}px at ${last.x}px ${last.y}px)`}],{duration:520,easing:'cubic-bezier(.7,0,.2,1)'}).onfinish=()=>show(i)}else show(i)}
+function show(i){cur=i;const s=S[i];stage.innerHTML='';el=$(`<section class="slide">${s.html}</section>`);el.style.background=s.bg;el.style.color=s.fg;stage.appendChild(el);
+ document.body.style.color=s.fg;bars.style.color=s.fg;document.getElementById('hud').style.color=s.fg;document.getElementById('hint').style.display=i===0?'':'none';
+ void el.offsetWidth;el.classList.add('on');s.init&&s.init(el);t0=performance.now()-(window.__T||0);window.__T=0;paused=false;document.body.classList.remove('paused');
+ [...bars.children].forEach((b,k)=>b.firstChild.style.width=k<i?'100%':'0')}
+function loop(n){requestAnimationFrame(loop);if(cur<0)return;const s=S[cur];const t=paused?pauseAt-t0:n-t0;
+ if(s.draw)s.draw(t);bars.children[cur].firstChild.style.width=Math.min(100,t/s.dur*100)+'%';if(!paused&&t>s.dur&&!s.final)go(cur+1)}
+let downAt=0,held=false,ht;
+addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;downAt=performance.now();held=false;last={x:e.clientX,y:e.clientY};ht=setTimeout(()=>{held=true;paused=true;pauseAt=performance.now();document.body.classList.add('paused')},220)});
+addEventListener('pointerup',e=>{if(e.target.closest('button'))return;clearTimeout(ht);if(held){t0+=performance.now()-pauseAt;paused=false;document.body.classList.remove('paused');return}
+ if(e.clientX<innerWidth*.3)go(cur-1);else go(cur+1)});
+addEventListener('keydown',e=>{if(e.key==='ArrowRight'){last={x:innerWidth*.8,y:innerHeight/2};go(cur+1)}if(e.key==='ArrowLeft'){last={x:innerWidth*.2,y:innerHeight/2};go(cur-1)}
+ if(e.key===' '){e.preventDefault();if(paused){t0+=performance.now()-pauseAt;paused=false;document.body.classList.remove('paused')}else{paused=true;pauseAt=performance.now();document.body.classList.add('paused')}}});
+addEventListener('resize',()=>{clearTimeout(window.__rs);window.__rs=setTimeout(()=>{const t=performance.now()-t0;window.__T=t;show(cur)},200)});
+const qs=new URLSearchParams(location.search);window.__T=+(qs.get('t')||0);
+document.fonts.ready.then(()=>{go(+(qs.get('s')||0),false);requestAnimationFrame(loop);if(qs.has('freeze'))setTimeout(()=>{paused=true;pauseAt=performance.now()},50)});
+</script>
+</body>
+</html>
